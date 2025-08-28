@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Supermarket Daily Offer - A4</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        /* A4 aspect ratio container */
+        .a4-container {
+            width: 100%;
+            max-width: 21cm; /* A4 width */
+            margin: auto;
+        }
+        .offer-card {
+            width: 100%;
+            aspect-ratio: 210 / 297; /* A4 aspect ratio */
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25), 0 10px 10px -5px rgba(0, 0, 0, 0.1);
+        }
+        .price-tag-big {
+            /* Responsive font size for maximum impact */
+            font-size: clamp(5rem, 20vw, 12rem); 
+            line-height: 1;
+        }
+        .shine-effect {
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: rgba(255, 255, 255, 0.1);
+            transform: rotate(45deg);
+            animation: shine 5s infinite;
+        }
+        @keyframes shine {
+            0% { transform: rotate(45deg) translateX(-150%) translateY(-50%); }
+            100% { transform: rotate(45deg) translateX(150%) translateY(50%); }
+        }
+        /* Style for editable content */
+        [contenteditable="true"] {
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+        [contenteditable="true"]:hover, [contenteditable="true"]:focus {
+            background-color: rgba(0,0,0,0.2);
+            outline: 2px dashed rgba(255,255,255,0.5);
+            border-radius: 8px;
+        }
+        /* Print styles: This section ensures the buttons do not get printed */
+        @media print {
+            body {
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+            .interactive-controls {
+                display: none !important; /* Hide buttons and background */
+            }
+            body, .bg-gray-100 {
+                background-color: #fff !important;
+            }
+            .a4-container {
+                max-width: 100%;
+                margin: 0;
+                padding: 0;
+            }
+             .offer-card {
+                box-shadow: none; /* Remove shadow for printing */
+            }
+             [contenteditable="true"]:hover, [contenteditable="true"]:focus {
+                background-color: transparent;
+                outline: none;
+            }
+        }
+    </style>
+</head>
+<body class="bg-gray-100 flex flex-col items-center justify-center min-h-screen p-4">
+
+    <div class="a4-container">
+        <!-- Main Offer Card -->
+        <div id="offerCard" class="offer-card relative bg-gradient-to-br from-amber-400 to-red-500 rounded-3xl overflow-hidden flex flex-col">
+            <div class="shine-effect"></div>
+
+            <!-- Top Section: Product Image & Details -->
+            <div class="w-full h-1/2 p-8 flex flex-col justify-between relative bg-gray-800/50">
+                
+                <!-- This container holds the image and its overlay. It's centered and sized to be smaller. -->
+                <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-3/4 h-3/4">
+                    <img id="productImage" src="https://placehold.co/600x400/FFFFFF/333333?text=Your+Product" 
+                         alt="Product Image" 
+                         class="w-full h-full object-contain rounded-2xl"
+                         onerror="this.onerror=null;this.src='https://placehold.co/600x400/FFFFFF/FF0000?text=Image+Error';">
+                </div>
+
+                <!-- The text now sits on top of the gradient and image -->
+                <div class="text-white relative z-20">
+                    <h1 class="text-4xl md:text-5xl font-black uppercase tracking-wider" style="text-shadow: 2px 2px 4px rgba(0,0,0,0.5);">Everyday Offer</h1>
+                    <p class="mt-2 text-lg text-amber-200">Fresh & Delicious!</p>
+                </div>
+                
+                <div class="text-white mt-auto relative z-20 pt-4">
+                    <h2 contenteditable="true" class="text-4xl md:text-5xl font-bold p-2" style="text-shadow: 2px 2px 4px rgba(0,0,0,0.5);">Your Awesome Product</h2>
+                    <p contenteditable="true" class="mt-2 text-base opacity-90 p-2">A short, enticing description of the product goes right here.</p>
+                </div>
+            </div>
+
+            <!-- Bottom Section: Price -->
+            <div class="w-full h-1/2 p-8 flex flex-col items-center justify-center text-white text-center">
+                <div class="flex flex-col items-center">
+                    <!-- The price tag now has a text shadow and no background -->
+                    <div contenteditable="true" class="price-tag-big font-black p-2" style="text-shadow: 3px 3px 10px rgba(0,0,0,0.7);">
+                        AED 10
+                    </div>
+                    <!-- The savings info also gets a text shadow for consistency -->
+                    <div class="mt-4 text-6xl" style="text-shadow: 2px 2px 8px rgba(0,0,0,0.6);">
+                        <p contenteditable="true" class="font-bold p-2">Save 33%!</p>
+                        <p contenteditable="true" class="line-through opacity-70 text-5xl p-2">AED 15</p>
+                    </div>
+                </div>
+                <div class="mt-auto text-xs opacity-80 w-full">
+                    <p>*Offer valid only for today. While stocks last.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Interactive Controls -->
+    <div class="interactive-controls text-center py-4 flex space-x-4">
+        <input type="file" id="imageUpload" class="hidden" accept="image/*">
+        <button id="changeImageBtn" class="bg-green-600 hover:bg-green-700 text-white font-bold py-3 px-6 rounded-lg shadow-md transition-transform transform hover:scale-105">
+            Insert Picture
+        </button>
+        <button id="saveImageBtn" class="bg-purple-600 hover:bg-purple-700 text-white font-bold py-3 px-6 rounded-lg shadow-md transition-transform transform hover:scale-105">
+            Save as Image
+        </button>
+        <button onclick="window.print()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-6 rounded-lg shadow-md transition-transform transform hover:scale-105">
+            Print Offer
+        </button>
+    </div>
+
+    <script>
+        // --- JAVASCRIPT FOR INTERACTIVITY ---
+
+        // Handle image upload from local computer
+        const changeImageBtn = document.getElementById('changeImageBtn');
+        const imageUpload = document.getElementById('imageUpload');
+        const productImage = document.getElementById('productImage');
+        const offerCard = document.getElementById('offerCard');
+
+        // Compute dominant color from an image by downscaling to a tiny canvas
+        function computeDominantRgbFromImage(imageElement) {
+            const tempCanvas = document.createElement('canvas');
+            const tempContext = tempCanvas.getContext('2d', { willReadFrequently: true });
+            // Downscale aggressively for speed while keeping color mix reasonable
+            const sampleSize = 40;
+            const width = sampleSize;
+            const height = Math.max(1, Math.round((imageElement.naturalHeight / imageElement.naturalWidth) * sampleSize));
+            tempCanvas.width = width;
+            tempCanvas.height = height;
+            try {
+                tempContext.drawImage(imageElement, 0, 0, width, height);
+            } catch (e) {
+                return { r: 255, g: 255, b: 255 };
+            }
+            const data = tempContext.getImageData(0, 0, width, height).data;
+            let rTotal = 0, gTotal = 0, bTotal = 0, count = 0;
+            for (let i = 0; i < data.length; i += 4) {
+                const alpha = data[i + 3];
+                if (alpha < 128) continue; // skip mostly transparent pixels
+                rTotal += data[i];
+                gTotal += data[i + 1];
+                bTotal += data[i + 2];
+                count++;
+            }
+            if (count === 0) return { r: 255, g: 255, b: 255 };
+            return {
+                r: Math.round(rTotal / count),
+                g: Math.round(gTotal / count),
+                b: Math.round(bTotal / count)
+            };
+        }
+
+        function rgbToHsl(r, g, b) {
+            r /= 255; g /= 255; b /= 255;
+            const max = Math.max(r, g, b), min = Math.min(r, g, b);
+            let h, s, l = (max + min) / 2;
+            if (max === min) {
+                h = s = 0;
+            } else {
+                const d = max - min;
+                s = l > 0.5 ? d / (2 - max - min) : d / (max - min);
+                switch (max) {
+                    case r: h = (g - b) / d + (g < b ? 6 : 1); break;
+                    case g: h = (b - r) / d + 3; break;
+                    case b: h = (r - g) / d + 5; break;
+                }
+                h /= 6;
+            }
+            return { h, s, l };
+        }
+
+        function hslToCss(h, s, l) {
+            return `hsl(${Math.round(h * 360)}, ${Math.round(s * 100)}%, ${Math.round(l * 100)}%)`;
+        }
+
+        // Create a pleasing two-stop gradient from a base RGB color
+        function buildGradientFromRgb(rgb) {
+            const { h, s, l } = rgbToHsl(rgb.r, rgb.g, rgb.b);
+            const start = hslToCss(h, Math.min(1, s * 0.9 + 0.05), Math.min(0.95, l * 1.15));
+            const end = hslToCss(h, Math.min(1, s * 1.1 + 0.05), Math.max(0.15, l * 0.55));
+            return `linear-gradient(135deg, ${start}, ${end})`;
+        }
+
+        function applyCardBackgroundFromImage(imageElement) {
+            const rgb = computeDominantRgbFromImage(imageElement);
+            const gradient = buildGradientFromRgb(rgb);
+            offerCard.style.background = gradient;
+            
+            // Also update price text color and shadow for better contrast
+            const priceElements = offerCard.querySelectorAll('.price-tag-big, .text-6xl p');
+            const textColor = getContrastTextColor(rgb);
+            const shadowColor = `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, 0.8)`;
+            
+            priceElements.forEach(el => {
+                el.style.color = textColor;
+                el.style.textShadow = `3px 3px 10px ${shadowColor}`;
+            });
+        }
+        
+        // Determine if we need light or dark text based on background brightness
+        function getContrastTextColor(rgb) {
+            const brightness = (rgb.r * 299 + rgb.g * 587 + rgb.b * 114) / 1000;
+            if (brightness > 128) {
+                // For light backgrounds, use a complementary dark color
+                return `rgb(${255 - rgb.r}, ${255 - rgb.g}, ${255 - rgb.b})`;
+            } else {
+                // For dark backgrounds, use white
+                return '#ffffff';
+            }
+        }
+
+        changeImageBtn.addEventListener('click', () => {
+            imageUpload.click(); // Trigger the hidden file input
+        });
+
+        imageUpload.addEventListener('change', (event) => {
+            if (event.target.files && event.target.files[0]) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    // Set the image source to the base64 data URL
+                    productImage.src = e.target.result;
+                }
+                // This reads the file and triggers the 'onload' function above
+                reader.readAsDataURL(event.target.files[0]);
+            }
+        });
+
+        // Whenever the image finishes loading (including initial placeholder), adjust the background
+        productImage.addEventListener('load', function() {
+            applyCardBackgroundFromImage(productImage);
+        });
+
+        // Handle saving the offer card as an image
+        const saveImageBtn = document.getElementById('saveImageBtn');
+        saveImageBtn.addEventListener('click', () => {
+            const offerCard = document.getElementById('offerCard');
+            // Use html2canvas library to render the div as a canvas
+            html2canvas(offerCard, { 
+                useCORS: true,
+                allowTaint: true // Important for handling images correctly
+            }).then(canvas => {
+                // Create a link to download the canvas as a PNG image
+                const link = document.createElement('a');
+                link.download = 'daily-offer.png';
+                link.href = canvas.toDataURL('image/png');
+                link.click();
+            });
+        });
+    </script>
+
+</body>
+</html>

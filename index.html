@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interactive Multi-Page Flyer</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Import Cropper.js for image cropping -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.12/cropper.min.css" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.12/cropper.min.js"></script>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&family=Playfair+Display:wght@700&family=Marhey:wght@700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+        .font-display {
+            font-family: 'Playfair Display', serif;
+        }
+        .font-decorative {
+            font-family: 'Marhey', cursive;
+        }
+        [contenteditable="true"] {
+            outline: none;
+            cursor: text;
+        }
+        [contenteditable="true"]:hover, [contenteditable="true"]:focus {
+            background-color: rgba(0, 0, 0, 0.05);
+            box-shadow: 0 0 0 2px rgba(34, 197, 94, 0.5);
+            border-radius: 4px;
+        }
+        .product-image-container { cursor: pointer; }
+        .a4-portrait {
+            width: 100%;
+            max-width: 8.27in;
+            aspect-ratio: 210 / 297;
+        }
+        #cropModal { display: none; }
+        #imageToCrop { display: block; max-width: 100%; }
+        
+        .page {
+            display: flex;
+            flex-direction: column;
+            width: 100%;
+            max-width: 8.27in;
+            aspect-ratio: 210 / 297;
+            margin-bottom: 2rem;
+            border-radius: 0.5rem;
+            box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* Page Themes */
+        .theme-fruits { 
+            background: linear-gradient(135deg, #fef9c3 0%, #fde68a 50%, #fbbf24 100%);
+            color: #92400e; 
+            position: relative;
+            overflow: hidden;
+        }
+        .theme-fruits::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="20" cy="20" r="2" fill="%23fbbf24" opacity="0.1"/><circle cx="80" cy="40" r="1.5" fill="%23f59e0b" opacity="0.1"/><circle cx="40" cy="80" r="1" fill="%23d97706" opacity="0.1"/></svg>');
+            pointer-events: none;
+        }
+        
+        .theme-vegetables { 
+            background: linear-gradient(135deg, #f0fdf4 0%, #dcfce7 50%, #bbf7d0 100%);
+            color: #166534; 
+            position: relative;
+            overflow: hidden;
+        }
+        .theme-vegetables::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="30" cy="30" r="2" fill="%2316a34a" opacity="0.1"/><circle cx="70" cy="20" r="1.5" fill="%2322c55e" opacity="0.1"/><circle cx="20" cy="70" r="1" fill="%230d9488" opacity="0.1"/></svg>');
+            pointer-events: none;
+        }
+        
+        .theme-frozen { 
+            background: linear-gradient(135deg, #f0f9ff 0%, #dbeafe 50%, #bfdbfe 100%);
+            color: #1e40af; 
+            position: relative;
+            overflow: hidden;
+        }
+        .theme-frozen::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="25" cy="25" r="2" fill="%233b82f6" opacity="0.1"/><circle cx="75" cy="35" r="1.5" fill="%230ea5e9" opacity="0.1"/><circle cx="35" cy="75" r="1" fill="%230289d1" opacity="0.1"/></svg>');
+            pointer-events: none;
+        }
+        
+        .theme-nonfood { 
+            background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 50%, #e2e8f0 100%);
+            color: #334155; 
+            position: relative;
+            overflow: hidden;
+        }
+        .theme-nonfood::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="40" cy="40" r="2" fill="%2364758b" opacity="0.1"/><circle cx="60" cy="30" r="1.5" fill="%23475569" opacity="0.1"/><circle cx="30" cy="60" r="1" fill="%23334155" opacity="0.1"/></svg>');
+            pointer-events: none;
+        }
+        
+        .theme-grocery { 
+            background: linear-gradient(135deg, #fff7ed 0%, #fed7aa 50%, #fb923c 100%);
+            color: #9a3412; 
+            position: relative;
+            overflow: hidden;
+        }
+        .theme-grocery::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="35" cy="35" r="2" fill="%23ea580c" opacity="0.1"/><circle cx="65" cy="25" r="1.5" fill="%23dc2626" opacity="0.1"/><circle cx="25" cy="65" r="1" fill="%23b91c1c" opacity="0.1"/></svg>');
+            pointer-events: none;
+        }
+        
+        .theme-grocery-front { 
+            background: linear-gradient(135deg, #046c4e 0%, #059669 50%, #10b981 100%);
+            color: white; 
+            position: relative;
+            overflow: hidden;
+        }
+        .theme-grocery-front::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="30" cy="30" r="2" fill="%23ffffff" opacity="0.1"/><circle cx="70" cy="40" r="1.5" fill="%23ffffff" opacity="0.1"/><circle cx="40" cy="70" r="1" fill="%23ffffff" opacity="0.1"/></svg>');
+            pointer-events: none;
+        }
+
+        /* Enhanced Product Cards */
+        .product-card {
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 16px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .product-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.4), transparent);
+            transition: left 0.5s ease;
+        }
+        
+        .product-card:hover::before {
+            left: 100%;
+        }
+        
+        .product-card:hover {
+            transform: translateY(-8px) scale(1.02);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.15);
+        }
+        
+        /* Enhanced Page Headers */
+        .page-header {
+            text-align: center;
+            margin-bottom: 2rem;
+            position: relative;
+            z-index: 10;
+        }
+        
+        .page-header h1 {
+            font-size: 3rem;
+            font-weight: 900;
+            background: linear-gradient(135deg, currentColor 0%, rgba(255, 255, 255, 0.8) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.1);
+            margin-bottom: 0.5rem;
+        }
+        
+        .page-header::after {
+            content: '';
+            position: absolute;
+            bottom: -10px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 60px;
+            height: 4px;
+            background: linear-gradient(90deg, transparent, currentColor, transparent);
+            border-radius: 2px;
+        }
+        
+        /* Enhanced Print Buttons */
+        .print-button {
+            background: rgba(255, 255, 255, 0.2);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            border-radius: 8px;
+            padding: 8px 16px;
+            font-size: 12px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+        
+        .print-button:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.15);
+        }
+        
+        /* Navigation Header Styles */
+        .nav-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            backdrop-filter: blur(10px);
+            border-bottom: 2px solid rgba(255, 255, 255, 0.1);
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+        }
+        
+        .nav-graphic {
+            background: linear-gradient(45deg, #ff6b6b, #4ecdc4, #45b7d1, #96ceb4, #feca57);
+            background-size: 400% 400%;
+            animation: gradientShift 8s ease infinite;
+        }
+        
+        @keyframes gradientShift {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+        
+        .floating-icon {
+            animation: float 3s ease-in-out infinite;
+        }
+        
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+        }
+        
+        .glow-effect {
+            box-shadow: 0 0 20px rgba(255, 255, 255, 0.3);
+            transition: all 0.3s ease;
+        }
+        
+        .glow-effect:hover {
+            box-shadow: 0 0 30px rgba(255, 255, 255, 0.5);
+            transform: translateY(-2px);
+        }
+
+        /* Print Styles */
+        @media print {
+            body {
+                background-color: white;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+            .page {
+                margin: 0;
+                box-shadow: none;
+                border-radius: 0;
+                page-break-inside: avoid;
+                page-break-after: always;
+            }
+            body > .page:last-child {
+                 page-break-after: auto;
+            }
+            .print-button-container, .hide-on-print, .nav-header {
+                display: none !important;
+            }
+            .page.printing {
+                display: flex !important;
+            }
+        }
+    </style>
+    <script>
+        // This function creates the HTML for a single product item.
+        function createProductHTML(product, index, prefix, textColor, placeholderBg, placeholderText, isFrontPage = false) {
+             const nameClass = isFrontPage 
+                ? 'font-bold italic text-lg md:text-xl' 
+                : 'font-bold italic text-sm md:text-base';
+            const priceClass = isFrontPage
+                ? 'text-3xl md:text-4xl font-bold mt-1'
+                : 'text-xl md:text-2xl font-bold mt-1';
+            const imageClass = isFrontPage
+                ? 'w-full h-32 md:h-40 object-contain rounded-lg mx-auto mb-2'
+                : 'w-full h-20 md:h-24 object-contain rounded-lg mx-auto mb-1';
+            const containerClass = isFrontPage
+                ? 'product-card p-3 text-center flex flex-col justify-between'
+                : 'product-card p-2 text-center flex flex-col justify-between';
+
+            return `
+                <div class="${containerClass}">
+                    <div class="product-image-container" onclick="triggerUpload('${prefix}Image${index}')">
+                        <img id="${prefix}Image${index}" src="${product.img}" alt="${product.name}" class="${imageClass}" onerror="this.onerror=null;this.src='https://placehold.co/400x400/${placeholderBg.substring(1)}/${placeholderText.substring(1)}?text=${product.name.replace(' ','+')}';">
+                    </div>
+                    <div>
+                        <h3 contenteditable="true" class="${nameClass}" style="color: ${textColor};">${product.name}</h3>
+                        <p class="${priceClass}" style="color: ${textColor};">
+                            <span contenteditable="true">${product.price}</span> 
+                            <span class="text-sm font-normal opacity-75">Aed</span>
+                        </p>
+                    </div>
+                </div>
+            `;
+        }
+    </script>
+</head>
+<body class="flex flex-col min-h-screen">
+    
+    <!-- Navigation Header with Graphics -->
+    <header class="nav-header print-button-container">
+        <div class="container mx-auto px-4 py-6">
+            <div class="flex flex-col md:flex-row items-center justify-between">
+                <!-- Logo and Title Section -->
+                <div class="flex items-center space-x-4 mb-4 md:mb-0">
+                    <div class="nav-graphic w-16 h-16 rounded-full flex items-center justify-center glow-effect">
+                        <svg class="w-8 h-8 text-white floating-icon" fill="currentColor" viewBox="0 0 20 20">
+                            <path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <h1 class="text-2xl md:text-3xl font-bold text-white font-display">Gulf Fresh Express</h1>
+                        <p class="text-sm text-white/80">Interactive Flyer Designer</p>
+                    </div>
+                </div>
+                
+                <!-- Navigation Links -->
+                <div class="flex items-center space-x-4">
+                    <a href="flyer.html" target="_blank" class="bg-white/20 backdrop-blur-sm text-white px-6 py-3 rounded-lg font-semibold hover:bg-white/30 transition-all duration-300 glow-effect">
+                        <span class="flex items-center space-x-2">
+                            <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                                <path d="M11 3a1 1 0 100 2h2.586l-6.293 6.293a1 1 0 101.414 1.414L15 6.414V9a1 1 0 102 0V4a1 1 0 00-1-1h-5z"/>
+                                <path d="M5 5a2 2 0 00-2 2v8a2 2 0 002 2h8a2 2 0 002-2v-3a1 1 0 10-2 0v3H5V7h3a1 1 0 000-2H5z"/>
+                            </svg>
+                            <span>View Single Flyer</span>
+                        </span>
+                    </a>
+                </div>
+            </div>
+            
+            <!-- Decorative Elements -->
+            <div class="absolute top-0 left-0 w-full h-full overflow-hidden pointer-events-none">
+                <div class="absolute top-4 left-10 w-2 h-2 bg-white/30 rounded-full floating-icon"></div>
+                <div class="absolute top-8 right-20 w-1 h-1 bg-white/20 rounded-full floating-icon" style="animation-delay: 1s;"></div>
+                <div class="absolute bottom-2 left-1/4 w-3 h-3 bg-white/10 rounded-full floating-icon" style="animation-delay: 2s;"></div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 flex flex-col items-center justify-center p-4">
+        <input type="file" id="imageUpload" class="hidden" accept="image/*">
+
+        <!-- Page 1: Grocery Front Page -->
+        <div id="page-grocery1" class="page theme-grocery-front p-6 md:p-8">
+            <div class="absolute top-0 left-0 w-full h-full bg-radial-gradient-top opacity-30"></div>
+            <div class="print-button-container absolute top-4 right-4 z-30 flex gap-2">
+                <button onclick="printPage('page-grocery1')" class="px-3 py-1 bg-white/20 backdrop-blur-sm rounded-md text-xs hover:bg-white/40">Print Page</button>
+                <button onclick="printAll()" class="px-3 py-1 bg-white/20 backdrop-blur-sm rounded-md text-xs hover:bg-white/40">Print All</button>
+            </div>
+            
+            <header class="text-center z-20 relative w-full mb-2">
+                <h2 class="text-4xl md:text-5xl font-bold text-white" style="text-shadow: 2px 2px 4px rgba(0,0,0,0.5);">Gulf Fresh Express Supermarket</h2>
+                <p class="text-base md:text-lg text-gray-200 mt-1">Oud Al Touba Street, Al Ain, UAE</p>
+                <div class="mt-4 flex justify-center items-stretch gap-2 md:gap-4 flex-wrap">
+                    <div class="text-center bg-black/20 backdrop-blur-sm text-amber-200 p-2 rounded-xl border-2 border-white/30 shadow-2xl flex flex-col justify-center">
+                        <p class="font-bold text-lg md:text-xl tracking-wider">OFFER VALID</p>
+                        <p class="text-base md:text-lg mt-1 font-semibold">
+                            <span contenteditable="true">From [Date]</span> to <span contenteditable="true">[Date]</span>
+                        </p>
+                    </div>
+                     <div class="text-center bg-black/20 backdrop-blur-sm text-amber-200 p-2 rounded-xl border-2 border-white/30 shadow-2xl flex flex-col justify-center">
+                        <p class="font-bold text-lg md:text-xl tracking-wider">CONTACT US</p>
+                        <p class="text-sm md:text-base mt-1 font-semibold">
+                            <span contenteditable="true">+971 50 123 4567</span><br>
+                            <span contenteditable="true" class="text-xs">info@gulfreshexpress.ae</span>
+                        </p>
+                    </div>
+                    <div class="text-center bg-black/20 backdrop-blur-sm text-amber-200 p-2 rounded-xl border-2 border-white/30 shadow-2xl flex flex-col justify-center">
+                        <p class="font-bold text-lg md:text-xl tracking-wider">WHATSAPP</p>
+                        <div class="product-image-container mt-1 cursor-pointer" onclick="triggerUpload('qrCodeImage')">
+                            <img id="qrCodeImage" src="https://placehold.co/80x80/ffffff/000000?text=QR" alt="WhatsApp QR Code" class="w-16 h-16 mx-auto rounded-md">
+                        </div>
+                    </div>
+                </div>
+            </header>
+            
+            <main class="flex-grow grid grid-cols-3 gap-2 md:gap-4 z-20 relative mt-2">
+                 <script>
+                    const frontPageProducts = [
+                        { name: 'Jasmine Rice 5Kg', price: '15.95', img: 'https://images.unsplash.com/photo-1586201375822-52c6739cad68?q=80&w=400' },
+                        { name: 'Mango Powder 2Kg', price: '24.95', img: 'https://images.unsplash.com/photo-1625937326433-2571b3c954b6?q=80&w=400' },
+                        { name: 'Vimto Syrup', price: '9.99', img: 'https://images.unsplash.com/photo-1553531384-411a247ccd73?q=80&w=400' },
+                        { name: 'Neo Detergent 3Kg', price: '8.95', img: 'https://images.unsplash.com/photo-1583847268964-b7a95371a25b?q=80&w=400' },
+                        { name: 'Fresh Eggs 30Pcs', price: '12.25', img: 'https://images.unsplash.com/photo-1598965674773-4603c86c9885?q=80&w=400' },
+                        { name: 'Jo Soap 6x165g', price: '6.99', img: 'https://images.unsplash.com/photo-1607006478379-3d5e4a7d6f6e?q=80&w=400' },
+                        { name: 'Pocari Drink', price: '2.95', img: 'https://images.unsplash.com/photo-1543253687-c931c8e01820?q=80&w=400' },
+                        { name: 'Energy Drink', price: '2.50', img: 'https://images.unsplash.com/photo-1556881123-450a80a08f75?q=80&w=400' },
+                        { name: 'Cooking Oil', price: '11.50', img: 'https://images.unsplash.com/photo-1625245479573-e988b1119771?q=80&w=400' },
+                    ];
+                    frontPageProducts.forEach((p, i) => document.write(createProductHTML(p, i, 'front-grocery', '#9a3412', '046c4e', 'ffffff', true)));
+                </script>
+            </main>
+            <div class="absolute bottom-0 left-0 w-full h-20 bg-no-repeat bg-bottom bg-contain z-10" style="background-image: url('https://storage.googleapis.com/production-os-assets/assets/38153153-b09e-4a49-a1b6-79e00947c617');"></div>
+        </div>
+
+    <!-- Page 2: Fruits -->
+    <div id="page-fruits" class="page theme-fruits p-6 md:p-8">
+                    <div class="print-button-container absolute top-4 right-4 z-30 flex gap-2">
+                <button onclick="printPage('page-fruits')" class="print-button">Print Page</button>
+                <button onclick="printAll()" class="print-button">Print All</button>
+            </div>
+        <header class="page-header"><h1 class="font-display">Fresh Fruits</h1></header>
+        <main class="flex-grow grid grid-cols-3 gap-3 md:gap-4">
+            <script>
+                const fruitProducts = [
+                    { name: 'Apple', price: '3.95', img: 'https://images.unsplash.com/photo-1568702846914-96b305d2aaeb?q=80&w=400' },
+                    { name: 'Orange', price: '3.95', img: 'https://images.unsplash.com/photo-1580053442349-8a75a4b52330?q=80&w=400' },
+                    { name: 'Kiwi', price: '5.95', img: 'https://images.unsplash.com/photo-1618897996318-5a901fa6ca71?q=80&w=400' },
+                    { name: 'Grapes', price: '7.95', img: 'https://images.unsplash.com/photo-1596363243289-373eb8b1a82f?q=80&w=400' },
+                    { name: 'Pomegranate', price: '5.50', img: 'https://images.unsplash.com/photo-1615629197S75-3a5e89648937?q=80&w=400' },
+                    { name: 'Strawberry', price: '6.50', img: 'https://images.unsplash.com/photo-1587462433353-03b4a4a7c13a?q=80&w=400'},
+                    { name: 'Avocado', price: '5.00', img: 'https://images.unsplash.com/photo-1601039641847-7857b994d704?q=80&w=400' },
+                    { name: 'Banana', price: '2.25', img: 'https://images.unsplash.com/photo-1571771894824-c8fdc9fe4252?q=80&w=400' },
+                    { name: 'Mango', price: '8.00', img: 'https://images.unsplash.com/photo-1591073137536-6a59465a3526?q=80&w=400' },
+                    { name: 'Pineapple', price: '7.50', img: 'https://images.unsplash.com/photo-1550258987-190a2d41a8ba?q=80&w=400' },
+                    { name: 'Peach', price: '4.75', img: 'https://images.unsplash.com/photo-1568584865949-35b44969f6d7?q=80&w=400' },
+                    { name: 'Cherry', price: '9.00', img: 'https://images.unsplash.com/photo-1528821128474-27f232b50810?q=80&w=400' }
+                ];
+                fruitProducts.forEach((p, i) => document.write(createProductHTML(p, i, 'fruit', '#92400e', 'fde68a', '92400e')));
+            </script>
+        </main>
+    </div>
+
+    <!-- Page 3: Vegetables -->
+    <div id="page-vegetables" class="page theme-vegetables p-6 md:p-8">
+                    <div class="print-button-container absolute top-4 right-4 z-30 flex gap-2">
+                <button onclick="printPage('page-vegetables')" class="print-button">Print Page</button>
+                <button onclick="printAll()" class="print-button">Print All</button>
+            </div>
+        <header class="page-header"><h1 class="font-display">Crisp Vegetables</h1></header>
+        <main class="flex-grow grid grid-cols-3 gap-3 md:gap-4">
+             <script>
+                const vegProducts = [
+                    { name: 'Tomato', price: '2.50', img: 'https://images.unsplash.com/photo-1561155653-29e18b97a0d5?q=80&w=400' },
+                    { name: 'Potato', price: '2.50', img: 'https://images.unsplash.com/photo-1590165482129-1b8b27698780?q=80&w=400' },
+                    { name: 'Cabbage', price: '2.50', img: 'https://images.unsplash.com/photo-1598190165510-534b17e4a5a5?q=80&w=400' },
+                    { name: 'Cucumber', price: '2.50', img: 'https://images.unsplash.com/photo-1591340260346-a6d09a054955?q=80&w=400' },
+                    { name: 'Beetroot', price: '2.50', img: 'https://images.unsplash.com/photo-1580391384939-673b22a2555a?q=80&w=400' },
+                    { name: 'Carrot', price: '2.50', img: 'https://images.unsplash.com/photo-1590868309235-ea34bed7bd7f?q=80&w=400' },
+                    { name: 'Broccoli', price: '2.75', img: 'https://images.unsplash.com/photo-1587351177733-a03efcae3ebc?q=80&w=400' },
+                    { name: 'Bell Pepper', price: '3.00', img: 'https://images.unsplash.com/photo-1568584708742-91052a513fee?q=80&w=400' },
+                    { name: 'Onion', price: '2.50', img: 'https://images.unsplash.com/photo-1587049352851-d481b315a5d8?q=80&w=400' },
+                    { name: 'Spinach', price: '3.50', img: 'https://images.unsplash.com/photo-1576045057995-568f588f2f84?q=80&w=400' },
+                    { name: 'Mushroom', price: '4.25', img: 'https://images.unsplash.com/photo-1528744487426-ab62a142a84b?q=80&w=400' },
+                    { name: 'Corn', price: '3.00', img: 'https://images.unsplash.com/photo-1551754478-5c6c5b52c2da?q=80&w=400' }
+                ];
+                vegProducts.forEach((p, i) => document.write(createProductHTML(p, i, 'veg', '#166534', 'dcfce7', '166534')));
+            </script>
+        </main>
+    </div>
+
+    <!-- Page 4: Frozen -->
+    <div id="page-frozen" class="page theme-frozen p-6 md:p-8">
+                    <div class="print-button-container absolute top-4 right-4 z-30 flex gap-2">
+                <button onclick="printPage('page-frozen')" class="print-button">Print Page</button>
+                <button onclick="printAll()" class="print-button">Print All</button>
+            </div>
+        <header class="page-header"><h1 class="font-display">Frozen Goods</h1></header>
+        <main class="flex-grow grid grid-cols-3 gap-3 md:gap-4">
+            <script>
+                const frozenProducts = [
+                    { name: 'Peas', price: '4.50', img: 'https://images.unsplash.com/photo-1551035293-a56b129759dd?q=80&w=400' },
+                    { name: 'Ice Cream', price: '12.00', img: 'https://images.unsplash.com/photo-1570197788417-0e82375c934d?q=80&w=400' },
+                    { name: 'Pizza', price: '15.75', img: 'https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?q=80&w=400' },
+                    { name: 'Fries', price: '6.00', img: 'https://images.unsplash.com/photo-1576107232684-827a33c81272?q=80&w=400' },
+                    { name: 'Berries', price: '9.50', img: 'https://images.unsplash.com/photo-1618911163155-39b8164b7c15?q=80&w=400' },
+                    { name: 'Fish Fillet', price: '18.00', img: 'https://images.unsplash.com/photo-1559735588-52445343d2c7?q=80&w=400' },
+                    { name: 'Dumplings', price: '11.25', img: 'https://images.unsplash.com/photo-1534422298391-e4f8c172dddb?q=80&w=400' },
+                    { name: 'Waffles', price: '8.50', img: 'https://images.unsplash.com/photo-1562376552-0d160a2f86d7?q=80&w=400' },
+                    { name: 'Chicken Nuggets', price: '13.00', img: 'https://images.unsplash.com/photo-1626082910343-a65b4a7a8b34?q=80&w=400' },
+                    { name: 'Shrimp', price: '22.50', img: 'https://images.unsplash.com/photo-1615141992922-3c469b3914a1?q=80&w=400' },
+                    { name: 'Green Beans', price: '5.00', img: 'https://images.unsplash.com/photo-1498654896293-37a31182a060?q=80&w=400' },
+                    { name: 'Corn Dogs', price: '10.00', img: 'https://images.unsplash.com/photo-1540713433898-315c10375a33?q=80&w=400' }
+                ];
+                frozenProducts.forEach((p, i) => document.write(createProductHTML(p, i, 'frozen', '#1e40af', 'dbeafe', '1e40af')));
+            </script>
+        </main>
+    </div>
+
+    <!-- Page 5: Non-Food -->
+    <div id="page-nonfood" class="page theme-nonfood p-6 md:p-8">
+                    <div class="print-button-container absolute top-4 right-4 z-30 flex gap-2">
+                <button onclick="printPage('page-nonfood')" class="print-button">Print Page</button>
+                <button onclick="printAll()" class="print-button">Print All</button>
+            </div>
+        <header class="page-header"><h1 class="font-display">Household Items</h1></header>
+        <main class="flex-grow grid grid-cols-3 gap-3 md:gap-4">
+             <script>
+                const nonFoodProducts = [
+                    { name: 'Tissues', price: '5.00', img: 'https://images.unsplash.com/photo-1621263162482-b25f76c85994?q=80&w=400' },
+                    { name: 'Soap', price: '3.50', img: 'https://images.unsplash.com/photo-1607006478379-3d5e4a7d6f6e?q=80&w=400' },
+                    { name: 'Detergent', price: '25.00', img: 'https://images.unsplash.com/photo-1583847268964-b7a95371a25b?q=80&w=400' },
+                    { name: 'Sponge', price: '2.00', img: 'https://images.unsplash.com/photo-1596701127110-3116a455a225?q=80&w=400' },
+                    { name: 'Trash Bags', price: '10.50', img: 'https://images.unsplash.com/photo-1594244988975-350b8a531d04?q=80&w=400' },
+                    { name: 'Batteries', price: '12.00', img: 'https://images.unsplash.com/photo-1563291074-2bf8677ac0e5?q=80&w=400' },
+                    { name: 'Paper Towels', price: '8.75', img: 'https://images.unsplash.com/photo-1604115908499-13885db99941?q=80&w=400' },
+                    { name: 'Shampoo', price: '14.00', img: 'https://images.unsplash.com/photo-1556912922-35843d13b58a?q=80&w=400' },
+                    { name: 'Light Bulbs', price: '16.00', img: 'https://images.unsplash.com/photo-1493612276358-7141754da6?q=80&w=400' },
+                    { name: 'Toothpaste', price: '6.00', img: 'https://images.unsplash.com/photo-1600947003585-16e53b479c23?q=80&w=400' },
+                    { name: 'Dish Soap', price: '9.25', img: 'https://images.unsplash.com/photo-1627920455644-a285b931a742?q=80&w=400' },
+                    { name: 'Air Freshener', price: '11.00', img: 'https://images.unsplash.com/photo-1624517399423-a0916a8d21c3?q=80&w=400' }
+                ];
+                nonFoodProducts.forEach((p, i) => document.write(createProductHTML(p, i, 'nonfood', '#334155', 'e2e8f0', '334155')));
+            </script>
+        </main>
+    </div>
+    
+    <!-- Page 6: Grocery Page 2 -->
+    <div id="page-grocery2" class="page theme-grocery p-6 md:p-8">
+                    <div class="print-button-container absolute top-4 right-4 z-30 flex gap-2">
+                <button onclick="printPage('page-grocery2')" class="print-button">Print Page</button>
+                <button onclick="printAll()" class="print-button">Print All</button>
+            </div>
+        <header class="page-header"><h1 class="font-display">Grocery Deals</h1></header>
+        <main class="flex-grow grid grid-cols-3 gap-3 md:gap-4">
+             <script>
+                const groceryProducts = [
+                    { name: 'Pasta', price: '6.50', img: 'https://images.unsplash.com/photo-1598887193353-d2d426a54383?q=80&w=400' },
+                    { name: 'Olive Oil', price: '22.00', img: 'https://images.unsplash.com/photo-1567234405346-76b6e980e2f5?q=80&w=400' },
+                    { name: 'Rice', price: '15.00', img: 'https://images.unsplash.com/photo-1586201375822-52c6739cad68?q=80&w=400' },
+                    { name: 'Cereal', price: '13.50', img: 'https://images.unsplash.com/photo-1504754524776-8f4f37790774?q=80&w=400' },
+                    { name: 'Coffee', price: '28.00', img: 'https://images.unsplash.com/photo-1511920183353-3c9c9b02ce7c?q=80&w=400' },
+                    { name: 'Flour', price: '8.00', img: 'https://images.unsplash.com/photo-1627485785002-56f17475143e?q=80&w=400' },
+                    { name: 'Sugar', price: '7.50', img: 'https://images.unsplash.com/photo-1592764534033-a810f2751e33?q=80&w=400' },
+                    { name: 'Canned Tuna', price: '5.50', img: 'https://images.unsplash.com/photo-1524232309714-e1968a3a7e4b?q=80&w=400' },
+                    { name: 'Ketchup', price: '6.00', img: 'https://images.unsplash.com/photo-1585452758935-f19114a1792f?q=80&w=400' },
+                    { name: 'Salt', price: '3.00', img: 'https://images.unsplash.com/photo-151605457595d-204635679a13?q=80&w=400' },
+                    { name: 'Pepper', price: '4.50', img: 'https://images.unsplash.com/photo-1513478992323-541a25a38f88?q=80&w=400' },
+                    { name: 'Tea Bags', price: '9.00', img: 'https://images.unsplash.com/photo-1588860203383-c49a15c3a3c2?q=80&w=400' }
+                ];
+                groceryProducts.forEach((p, i) => document.write(createProductHTML(p, i, 'grocery', '#9a3412', 'ffedd5', '9a3412')));
+            </script>
+        </main>
+    </div>
+
+    <!-- Cropper Modal -->
+    <div id="cropModal" class="fixed inset-0 bg-black bg-opacity-75 flex items-center justify-center z-50 p-4">
+        <div class="bg-white rounded-lg shadow-xl p-4 max-w-lg w-full">
+            <h2 class="text-xl font-bold mb-4 text-gray-800">Adjust Image</h2>
+            <div class="img-container max-h-96 overflow-hidden"><img id="imageToCrop" src=""></div>
+            <div class="flex justify-end space-x-2 mt-4">
+                <button id="cancelCrop" class="px-4 py-2 bg-gray-300 text-gray-800 rounded hover:bg-gray-400">Cancel</button>
+                <button id="skipCrop" class="px-4 py-2 bg-gray-500 text-white rounded hover:bg-gray-600">Use Original</button>
+                <button id="cropButton" class="px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700">Crop &amp; Apply</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const imageUploadInput = document.getElementById('imageUpload');
+        const cropModal = document.getElementById('cropModal');
+        const imageToCrop = document.getElementById('imageToCrop');
+        const cropButton = document.getElementById('cropButton');
+        const cancelCropButton = document.getElementById('cancelCrop');
+        const skipCropButton = document.getElementById('skipCrop');
+
+        let cropper;
+        let currentImageElementId = null;
+        let originalImageUrl = null;
+
+        function triggerUpload(imgId) {
+            currentImageElementId = imgId;
+            imageUploadInput.click();
+        }
+
+        imageUploadInput.addEventListener('change', function(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                originalImageUrl = e.target.result;
+                imageToCrop.src = originalImageUrl;
+                cropModal.style.display = 'flex';
+                if (cropper) cropper.destroy();
+                cropper = new Cropper(imageToCrop, { aspectRatio: 1, viewMode: 1, background: false, autoCropArea: 0.8 });
+            };
+            reader.readAsDataURL(file);
+            event.target.value = '';
+        });
+
+        function hideModal() {
+            cropModal.style.display = 'none';
+            if (cropper) cropper.destroy();
+            cropper = null;
+            originalImageUrl = null;
+        }
+
+        cropButton.addEventListener('click', () => {
+            if (!cropper || !currentImageElementId) return;
+            const croppedImageUrl = cropper.getCroppedCanvas({ width: 400, height: 400 }).toDataURL('image/png');
+            const targetImage = document.getElementById(currentImageElementId);
+            if (targetImage) targetImage.src = croppedImageUrl;
+            hideModal();
+        });
+        
+        skipCropButton.addEventListener('click', () => {
+            if (!originalImageUrl || !currentImageElementId) return;
+            const targetImage = document.getElementById(currentImageElementId);
+            if (targetImage) targetImage.src = originalImageUrl;
+            hideModal();
+        });
+
+        cancelCropButton.addEventListener('click', hideModal);
+
+        function printAll() {
+            // Remove any single-page print styles
+            const pages = document.querySelectorAll('.page');
+            pages.forEach(p => p.classList.remove('printing', 'hide-on-print'));
+            window.print();
+        }
+
+        function printPage(pageId) {
+            const pages = document.querySelectorAll('.page');
+            pages.forEach(p => {
+                if (p.id === pageId) {
+                    p.classList.add('printing');
+                    p.classList.remove('hide-on-print');
+                } else {
+                    p.classList.add('hide-on-print');
+                    p.classList.remove('printing');
+                }
+            });
+            window.print();
+        }
+        
+        window.onafterprint = function() {
+            const pages = document.querySelectorAll('.page');
+            pages.forEach(p => p.classList.remove('printing', 'hide-on-print'));
+        };
+        
+    </script>
+</body>
+</html>
